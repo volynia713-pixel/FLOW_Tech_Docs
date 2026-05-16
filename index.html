@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLOW — Техническая архитектура и интеграции</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0c10;
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.5;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #0f1117;
+            border-radius: 28px;
+            padding: 40px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+        }
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #00ffb3;
+        }
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 32px 0 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0,255,179,0.3);
+            color: #00ffb3;
+        }
+        h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 24px 0 12px;
+            color: #ccc;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0 24px;
+            font-size: 0.85rem;
+        }
+        th, td {
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: rgba(0,255,179,0.08);
+            color: #00ffb3;
+            font-weight: 600;
+        }
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background: #1a1d24;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: #00ffb3;
+        }
+        pre {
+            background: #1a1d24;
+            padding: 16px;
+            border-radius: 12px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            margin: 16px 0;
+        }
+        .badge {
+            display: inline-block;
+            background: #00ffb320;
+            color: #00ffb3;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        .cost {
+            font-weight: 700;
+            color: #ffc107;
+        }
+        .note {
+            background: rgba(255,193,7,0.1);
+            border-left: 3px solid #ffc107;
+            padding: 12px 16px;
+            margin: 16px 0;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+        .footer {
+            margin-top: 48px;
+            padding-top: 24px;
+            text-align: center;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.75rem;
+            color: #666;
+        }
+        @media (max-width: 750px) {
+            .container { padding: 20px; }
+            th, td { padding: 8px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>FLOW — Техническая архитектура и интеграции</h1>
+    <div style="margin-bottom: 24px; color: #aaa;">Версия 1.0 | Актуально для FLOW v8.8.11</div>
+
+    <!-- Введение -->
+    <p>FLOW спроектирован как <strong>слоистая операционная система</strong>, где каждый слой отвечает за свою часть производства контента. Интеграция с внешними API — не «прикручена» к одному месту, а распределена по слоям, что позволяет гибко заменять один сервис на другой без перестройки всей системы.</p>
+
+    <div class="note">
+        📌 <strong>Ключевое преимущество:</strong> В FLOW не нужно «переписывать всё» при смене API. Достаточно заменить модуль в соответствующем слое.
+    </div>
+
+    <!-- ========== РАЗДЕЛ 1: API НЕЙРОСЕТЕЙ ========== -->
+    <h2>1. AI-сервисы (генерация контента)</h2>
+    <p>FLOW на разных этапах использует разные нейросети. Ниже таблица с ценами, способами подключения и примерами кода.</p>
+
+    <h3>1.1 Текстовая генерация (сценарии, хуки, аналитика)</h3>
+    <table>
+        <thead>
+            <tr><th>Сервис</th><th>Назначение в FLOW</th><th>Способ подключения</th><th>Примерная стоимость</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>OpenAI GPT-4o</strong></td>
+                <td>Script AI, Hooks Engine, AI Recommendations</td>
+                <td>API Key → <code>https://api.openai.com/v1/chat/completions</code></td>
+                <td class="cost">$0.002–0.005 за 1K токенов</td>
+            </tr>
+            <tr>
+                <td><strong>Claude 3.5 Sonnet</strong></td>
+                <td>Альтернатива GPT (лучше для креативных задач)</td>
+                <td>API Key → <code>https://api.anthropic.com/v1/messages</code></td>
+                <td class="cost">~$0.003 за 1K токенов</td>
+            </tr>
+            <tr>
+                <td><strong>YandexGPT / Qwen</strong></td>
+                <td>Локальная альтернатива (для РФ)</td>
+                <td>API Key → Yandex Cloud / Qwen API</td>
+                <td class="cost">от 0.01₽ за 1K токенов</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>1.2 Генерация изображений (визуальный контент)</h3>
+    <table>
+        <thead><tr><th>Сервис</th><th>Назначение в FLOW</th><th>Способ подключения</th><th>Стоимость</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Midjourney</strong></td><td>Visual AI (кадры, обложки)</td><td>Через Discord API или сторонние сервисы (например, Imagine API)</td><td class="cost">$0.05–0.10 за изображение</td></tr>
+            <tr><td><strong>OpenAI DALL-E 3</strong></td><td>Visual AI (альтернатива)</td><td>API Key → <code>https://api.openai.com/v1/images/generations</code></td><td class="cost">$0.04–0.08 за изображение</td></tr>
+            <tr><td><strong>Stable Diffusion</strong></td><td>Бесплатная, self-hosted</td><td>Локальная установка или API Replicate</td><td class="cost">$0 (self-hosted) / ~$0.002 за генерацию (Replicate)</td></tr>
+        </tbody>
+    </table>
+
+    <h3>1.3 Озвучка (TTS)</h3>
+    <table>
+        <thead><tr><th>Сервис</th><th>Назначение в FLOW</th><th>Способ подключения</th><th>Стоимость</th></tr></thead>
+        <tbody>
+            <tr><td><strong>ElevenLabs</strong></td><td>Voice Engine (основной)</td><td>API Key → <code>https://api.elevenlabs.io/v1/text-to-speech/{voice_id}</code></td><td class="cost">$0.01–0.03 за минуту</td></tr>
+            <tr><td><strong>Google TTS</strong></td><td>Бюджетная альтернатива</td><td>API Key → Google Cloud Text-to-Speech</td><td class="cost">$0.000004 за символ (≈$0.02 за минуту)</td></tr>
+            <tr><td><strong>OpenAI TTS</strong></td><td>Недорогая, качественная</td><td>API Key → <code>https://api.openai.com/v1/audio/speech</code></td><td class="cost">$0.015 за минуту</td></tr>
+        </tbody>
+    </table>
+
+    <h3>1.4 Рендеринг видео (сборка)</h3>
+    <table>
+        <thead><tr><th>Инструмент</th><th>Назначение в FLOW</th><th>Способ подключения</th><th>Стоимость</th></tr></thead>
+        <tbody>
+            <tr><td><strong>FFmpeg</strong></td><td>Render Queue (базовая сборка)</td><td>Локальная установка / серверная</td><td class="cost">Бесплатно</td></tr>
+            <tr><td><strong>Remotion</strong></td><td>Продвинутая сборка (React-видео)</td><td>Node.js библиотека</td><td class="cost">Бесплатно (open source)</td></tr>
+            <tr><td><strong>DaVinci Resolve</strong></td><td>Профессиональный монтаж (опционально)</td><td>Установка + скрипты (Python)</td><td class="cost">Бесплатно</td></tr>
+        </tbody>
+    </table>
+
+    <h3>Пример подключения OpenAI API в FLOW (псевдокод)</h3>
+    <pre>// В слое Production (Script AI)
+async function generateScript(account) {
+    const prompt = buildPrompt(account.topic, account.tone);
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${OPENAI_API_KEY}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            model: 'gpt-4o',
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.7
+        })
+    });
+    const data = await response.json();
+    return data.choices[0].message.content;
+}</pre>
+
+    <!-- ========== РАЗДЕЛ 2: API СОЦСЕТЕЙ ========== -->
+    <h2>2. API социальных сетей (публикация и аналитика)</h2>
+    <p>Для автоматической публикации и сбора статистики FLOW подключается к API платформ. Ниже таблица с методами и ограничениями.</p>
+
+    <table>
+        <thead>
+            <tr><th>Платформа</th><th>Публикация</th><th>Аналитика</th><th>Получение токена</th><th>Лимиты</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>TikTok</strong></td>
+                <td>✅ POST /video/upload/</td>
+                <td>✅ GET /user/info/ (просмотры, лайки)</td>
+                <td>OAuth 2.0 (нужен TikTok Developer)</td>
+                <td>100 запросов/день на аккаунт (базовый)</td>
+            </tr>
+            <tr>
+                <td><strong>Instagram (Facebook Graph API)</strong></td>
+                <td>✅ POST /{ig-user-id}/media (фото+видео)</td>
+                <td>✅ GET /{media-id}/insights (просмотры, лайки, комментарии)</td>
+                <td>Facebook Login + бизнес-аккаунт</td>
+                <td>200 запросов/час на пользователя</td>
+            </tr>
+            <tr>
+                <td><strong>YouTube (Data API v3)</strong></td>
+                <td>✅ POST /youtube/v3/videos (через OAuth)</td>
+                <td>✅ GET /videos (статистика: просмотры, лайки)</td>
+                <td>Google Cloud + OAuth 2.0</td>
+                <td>10 000 единиц квоты в день</td>
+            </tr>
+            <tr>
+                <td><strong>Telegram Bot API</strong></td>
+                <td>✅ POST /sendPhoto, /sendVideo, /sendMessage</td>
+                <td>❌ (нет встроенной аналитики)</td>
+                <td>Простой токен от @BotFather</td>
+                <td>30 сообщений/сек</td>
+            </tr>
+            <tr>
+                <td><strong>VK (VK API)</strong></td>
+                <td>✅ POST /wall.post (текст+картинка+видео)</td>
+                <td>✅ GET /wall.get (просмотры, лайки, репосты)</td>
+                <td>Access token с правами</td>
+                <td>3 запроса/сек</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>Пример публикации в TikTok (псевдокод)</h3>
+    <pre>// В слое Orchestration (Publishing Engine)
+async function publishToTikTok(videoUrl, description, accessToken) {
+    const form = new FormData();
+    form.append('video', fs.createReadStream(videoUrl));
+    form.append('description', description);
+    form.append('access_token', accessToken);
+
+    const response = await fetch('https://open-api.tiktok.com/video/upload/', {
+        method: 'POST',
+        body: form
+    });
+    return response.json();
+}</pre>
+
+    <!-- ========== РАЗДЕЛ 3: СХЕМА ИНТЕГРАЦИИ ВО FLOW ========== -->
+    <h2>3. Схема интеграции API в FLOW</h2>
+    <p>Каждый API «встроен» в свой слой. Ниже — карта того, какой слой отвечает за какую интеграцию.</p>
+
+    <table>
+        <thead><tr><th>Слой FLOW</th><th>Интегрируемые API</th><th>Что делает</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Ideation</strong></td><td>TikTok Scraper, YouTube Data API, Google Trends</td><td>Сбор трендов, поиск популярных тем</td></tr>
+            <tr><td><strong>Production</strong></td><td>OpenAI, ElevenLabs, Midjourney, FFmpeg</td><td>Генерация контента (текст, картинка, озвучка, рендер)</td></tr>
+            <tr><td><strong>Orchestration</strong></td><td>Temporal, n8n, Redis (очереди)</td><td>Оркестрация задач, расписания публикаций</td></tr>
+            <tr><td><strong>Anti-ban</strong></td><td>Bright Data (прокси), Fingerprint API</td><td>Смена IP, имитация поведения, детектор рисков</td></tr>
+            <tr><td><strong>Analytics</strong></td><td>Facebook Graph API, TikTok API, YouTube API</td><td>Сбор просмотров, лайков, комментариев, удержания</td></tr>
+            <tr><td><strong>Evolution</strong></td><td>OpenAI (анализ), собственные ML-модели</td><td>Анализ эффективности, рекомендации по улучшению</td></tr>
+        </tbody>
+    </table>
+
+    <!-- ========== РАЗДЕЛ 4: СРАВНЕНИЕ С КОНКУРЕНТАМИ ========== -->
+    <h2>4. Сравнение с конкурентами</h2>
+    <p>Как у других реализована интеграция с API и почему FLOW лучше.</p>
+
+    <table>
+        <thead><tr><th>Продукт</th><th>Интеграция с AI API</th><th>Интеграция с соцсетями</th><th>Гибкость</th></tr></thead>
+        <tbody>
+            <tr>
+                <td><strong>FLOW (наша)</strong></td>
+                <td>✅ Любые (OpenAI, Claude, Midjourney, ElevenLabs) — сменные модули</td>
+                <td>✅ TikTok, Instagram, YouTube, Telegram, VK</td>
+                <td>Высокая (слои, любую нейросеть можно заменить)</td>
+            </tr>
+            <tr>
+                <td>Make.com / n8n</td>
+                <td>✅ Есть (но без слоёв, ручная настройка)</td>
+                <td>✅ Есть (но без матрицы аккаунтов)</td>
+                <td>Средняя (каждый сценарий — вручную)</td>
+            </tr>
+            <tr>
+                <td>Intelligent Content Factory</td>
+                <td>✅ 5 агентов (фиксированные)</td>
+                <td>❌ Нет (только генерация)</td>
+                <td>Низкая</td>
+            </tr>
+            <tr>
+                <td>Asteria (Continuum Suite)</td>
+                <td>✅ Свои модели</td>
+                <td>❌ (только кино)</td>
+                <td>Низкая (узкая специализация)</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="note">
+        🎯 <strong>Главное отличие FLOW:</strong> Мы не просто «подключаем API», мы строим слой абстракции. Можно заменить OpenAI на Claude, ElevenLabs на Google TTS — и ничего не сломается.
+    </div>
+
+    <!-- ========== РАЗДЕЛ 5: ЧЕК-ЛИСТ ДЛЯ РАЗРАБОТЧИКА ========== -->
+    <h2>5. Чек-лист: как подключить API к FLOW</h2>
+    <ol style="margin-left: 20px; line-height: 1.8;">
+        <li><strong>Получить API-ключи</strong> у поставщика (OpenAI, ElevenLabs, TikTok Developer и т.д.)</li>
+        <li><strong>Ввести ключи в дашборд FLOW</strong> (вкладка «Подключения (AI)» или в карточке аккаунта для соцсетей)</li>
+        <li><strong>Настроить права доступа</strong> для OAuth (для соцсетей — пройти авторизацию)</li>
+        <li><strong>Проверить лимиты</strong> (убедиться, что квот хватает на ваш объём)</li>
+        <li><strong>Протестировать один пайплайн</strong> (например: Script AI → Visual AI → Voice Engine → Render Queue → публикация в TikTok)</li>
+        <li><strong>Масштабировать</strong> на 100+ аккаунтов (добавить прокси, очереди, мониторинг)</li>
+    </ol>
+
+    <p>Все API-ключи и токены хранятся в зашифрованном виде (<code>localStorage</code> в прототипе, позже — в базе данных). Для каждого аккаунта — свои токены соцсетей.</p>
+
+    <!-- ========== РАЗДЕЛ 6: СТОИМОСТЬ ВНЕДРЕНИЯ ========== -->
+    <h2>6. Оценка стоимости интеграции (пример)</h2>
+    <table>
+        <thead><tr><th>API</th><th>Начальные затраты</th><th>Месячные затраты (для 1000 видео/мес)</th></tr></thead>
+        <tbody>
+            <tr><td>OpenAI GPT-4o</td><td>Регистрация (бесплатно)</td><td class="cost">$20–50</td></tr>
+            <tr><td>ElevenLabs</td><td>Бесплатный тариф (10 000 символов)</td><td class="cost">$30–80</td></tr>
+            <tr><td>Midjourney / DALL-E</td><td>Подписка от $10</td><td class="cost">$50–150</td></tr>
+            <tr><td>TikTok API</td><td>Регистрация приложения (бесплатно)</td><td class="cost">$0 (если в рамках лимитов)</td></tr>
+            <tr><td>Прокси (Bright Data)</td><td>Минимальный пакет $50</td><td class="cost">$100–300 (для 100 аккаунтов)</td></tr>
+            <tr><td><strong>ИТОГО (min)</strong></td><td></td><td class="cost"><strong>$250–600 / мес</strong></td></tr>
+        </tbody>
+    </table>
+
+    <div class="note">
+        💡 <strong>Совет:</strong> На старте можно использовать бесплатные тарифы или демо-режимы (OpenAI $5, ElevenLabs бесплатный до 10 000 символов, Midjourney — триал). Для антибана на 10 аккаунтах прокси не нужны.
+    </div>
+
+    <!-- ========== РАЗДЕЛ 7: ВЫВОД ========== -->
+    <h2>7. Заключение</h2>
+    <p>FLOW готов к интеграции с любыми API. Архитектура позволяет подключать новые сервисы без переписывания ядра. Все ключи и токены управляются через дашборд, а логика работы с API распределена по слоям, что упрощает тестирование и замену.</p>
+    <p>Инвестор или разработчик, прочитав этот документ, получит полное понимание того, <strong>как FLOW общается с внешним миром</strong>, какие ресурсы нужны и сколько это стоит.</p>
+
+    <div class="footer">
+        © 2026 FLOW Team. Документация для технических специалистов и партнёров.<br>
+        Версия 1.0 — актуально для FLOW v8.8.11
+    </div>
+</div>
+</body>
+</html>
